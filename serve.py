@@ -53,7 +53,7 @@ class WatchManager:
                 self.clients.remove(q)
 
     def watch(self, path):
-        abs_path = os.path.abspath(path)
+        abs_path = os.path.realpath(path)
         if not os.path.isfile(abs_path):
             return
         with self.lock:
@@ -63,12 +63,12 @@ class WatchManager:
                 pass
 
     def unwatch(self, path):
-        abs_path = os.path.abspath(path)
+        abs_path = os.path.realpath(path)
         with self.lock:
             self.watched.pop(abs_path, None)
 
     def mark_self_save(self, path):
-        abs_path = os.path.abspath(path)
+        abs_path = os.path.realpath(path)
         with self.lock:
             self.self_saves[abs_path] = time.time()
             try:
@@ -185,7 +185,7 @@ class AetherHandler(BaseHTTPRequestHandler):
             return self.send_json({"path": SAMPLE_PATH if os.path.isfile(SAMPLE_PATH) else ""})
 
         if route == "/api/tree":
-            target = qs.get("path", [""])[0]
+            target = os.path.realpath(qs.get("path", [""])[0]) if qs.get("path", [""])[0] else ""
             if not target or not os.path.isdir(target):
                 return self.send_json({"root": target, "entries": []})
             return self.send_json({"root": target, "entries": list_directory_tree(target)})
@@ -197,7 +197,7 @@ class AetherHandler(BaseHTTPRequestHandler):
             try:
                 with open(target, "r", encoding="utf-8") as f:
                     content = f.read()
-                return self.send_json({"path": os.path.abspath(target), "content": content})
+                return self.send_json({"path": os.path.realpath(target), "content": content})
             except Exception as exc:
                 return self.send_json({"error": str(exc)}, status=500)
 
@@ -283,7 +283,7 @@ def main():
     parser.add_argument("--no-open", action="store_true", help="Do not automatically open browser")
     args = parser.parse_args()
 
-    target_abs = os.path.abspath(args.target)
+    target_abs = os.path.realpath(args.target)
     if os.path.exists(target_abs):
         INITIAL_TARGETS.append({"path": target_abs, "isDirectory": os.path.isdir(target_abs)})
 

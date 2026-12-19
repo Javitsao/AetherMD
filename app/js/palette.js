@@ -180,7 +180,7 @@
     }
   }
 
-  function performFind(query) {
+  function performFind(query, shouldScroll = true) {
     clearFindHighlights();
     const q = (query || "").trim();
     if (!q) return;
@@ -235,7 +235,13 @@
     }
 
     if (findMarks.length > 0) {
-      jumpFind(0);
+      if (shouldScroll) {
+        jumpFind(0);
+      } else {
+        findIdx = 0;
+        findMarks[0].classList.add("active");
+        updateFindCounter();
+      }
     } else {
       updateFindCounter();
     }
@@ -247,8 +253,20 @@
     findIdx = (idx + findMarks.length) % findMarks.length;
     const active = findMarks[findIdx];
     active.classList.add("active");
-    active.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const vp = document.getElementById("reader-viewport");
+    if (vp) {
+      const relTop = active.getBoundingClientRect().top - vp.getBoundingClientRect().top + vp.scrollTop;
+      vp.scrollTo({ top: Math.max(0, relTop - vp.clientHeight * 0.35), behavior: "smooth" });
+    }
     updateFindCounter();
+  }
+
+  function refreshFind() {
+    const bar = document.getElementById("find-bar");
+    const input = document.getElementById("find-input");
+    if (!bar || bar.classList.contains("hidden") || !input) return;
+    performFind(input.value, false);
   }
 
   function openFind() {
@@ -294,6 +312,7 @@
     initFind,
     openFind,
     closeFind,
+    refreshFind,
     clearFindHighlights,
   };
 })();

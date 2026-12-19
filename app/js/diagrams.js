@@ -137,17 +137,15 @@
     return ctrl;
   }
 
-  function downloadSvg(svgElement, filename) {
+  async function downloadSvg(svgElement, filename) {
     if (!svgElement) return;
     const serializer = new XMLSerializer();
     const source = serializer.serializeToString(svgElement);
-    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 800);
+    try {
+      await window.Aether.bridge.saveSVG(filename, source);
+    } catch (err) {
+      console.error("[SVG export failed]", err);
+    }
   }
 
   async function renderAllMermaid(container, sourcesMap) {
@@ -172,8 +170,8 @@
       const resetBtn = capsule.querySelector('[data-mm-action="reset"]');
       if (!stage || !inner) continue;
 
+      const uid = `aether-mmd-${++renderSeq}`;
       try {
-        const uid = `aether-mmd-${++renderSeq}`;
         const { svg } = await window.mermaid.render(uid, code);
         inner.innerHTML = svg;
 
@@ -182,6 +180,7 @@
         });
 
         capsule.querySelectorAll("[data-mm-action]").forEach((btn) => {
+          btn.disabled = false;
           btn.onclick = () => {
             const act = btn.getAttribute("data-mm-action");
             if (act === "zoom-in") ctrl.zoomIn();
@@ -192,7 +191,16 @@
           };
         });
       } catch (err) {
-        inner.innerHTML = `<pre style="color:var(--alert-caution);font-size:12px;">Mermaid 語法解析失敗：${err.message || err}</pre>`;
+        const msg = (err && (err.message || err.str)) || String(err);
+        inner.innerHTML = `<div class="mermaid-error"><div class="mermaid-error-title">⚠ Mermaid 圖表語法錯誤</div><pre>${window.Aether.renderer.escapeHtml(msg)}</pre></div>`;
+        capsule.querySelectorAll("[data-mm-action]").forEach((btn) => {
+          btn.disabled = true;
+        });
+      } finally {
+        const leakedD = document.getElementById("d" + uid);
+        if (leakedD && !leakedD.closest(".mermaid-capsule")) leakedD.remove();
+        const leakedSvg = document.getElementById(uid);
+        if (leakedSvg && !leakedSvg.closest(".mermaid-capsule")) leakedSvg.remove();
       }
     }
   }

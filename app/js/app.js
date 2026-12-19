@@ -64,12 +64,27 @@
     renderRecents();
   }
 
-  function showToast(message, durationMs = 2600) {
+  function showToast(message, durationMs = 2600, actionOpt = null) {
     const container = document.getElementById("toast-container");
     if (!container) return;
     const el = document.createElement("div");
     el.className = "toast";
-    el.textContent = message;
+
+    const msgSpan = document.createElement("span");
+    msgSpan.textContent = message;
+    el.appendChild(msgSpan);
+
+    if (actionOpt && actionOpt.label && typeof actionOpt.onClick === "function") {
+      const btn = document.createElement("button");
+      btn.className = "toast-action";
+      btn.textContent = actionOpt.label;
+      btn.addEventListener("click", () => {
+        actionOpt.onClick();
+        el.remove();
+      });
+      el.appendChild(btn);
+    }
+
     container.appendChild(el);
     setTimeout(() => {
       el.style.opacity = "0";
@@ -119,8 +134,9 @@
       articleShell.classList.add(`width-${s.readingWidth}`);
     }
 
-    document.getElementById("telemetry-hud")?.classList.toggle("hidden", !s.showTelemetry);
-    document.getElementById("outline-radar")?.classList.toggle("hidden", !s.showRadar);
+    const hasDoc = Boolean(getActiveTab());
+    document.getElementById("telemetry-hud")?.classList.toggle("hidden", !s.showTelemetry || !hasDoc);
+    document.getElementById("outline-radar")?.classList.toggle("hidden", !s.showRadar || !hasDoc || state.lastHeadings.length === 0);
 
     document.body.classList.toggle("zen-mode", Boolean(s.zenMode));
     document.getElementById("btn-exit-zen")?.classList.toggle("hidden", !s.zenMode);
@@ -248,7 +264,16 @@
     if (!tab) {
       emptyEl?.classList.remove("hidden");
       shellEl?.classList.add("hidden");
+      state.lastHeadings = [];
       window.Aether.hud.renderOutline([], { totalUnits: 0, minutes: 1 });
+      window.Aether.editor.loadContent("", false);
+      window.Aether.editor.setSplitOpen(false);
+      window.Aether.palette.closeFind();
+      const beamFill = document.getElementById("progress-beam-fill");
+      if (beamFill) beamFill.style.width = "0%";
+      document.getElementById("telemetry-hud")?.classList.add("hidden");
+      document.getElementById("outline-radar")?.classList.add("hidden");
+      document.title = "AetherMD — Precision Markdown Reader";
       return;
     }
 
@@ -257,6 +282,9 @@
 
     const parsed = window.Aether.renderer.renderMarkdown(tab.content, tab.path);
     state.lastHeadings = parsed.headings;
+
+    document.getElementById("telemetry-hud")?.classList.toggle("hidden", !state.settings.showTelemetry);
+    document.getElementById("outline-radar")?.classList.toggle("hidden", !state.settings.showRadar || parsed.headings.length === 0);
 
     if (parsed.frontmatterHtml && fmEl) {
       fmEl.innerHTML = parsed.frontmatterHtml;
@@ -274,6 +302,7 @@
 
     window.Aether.hud.renderOutline(parsed.headings, parsed.metrics);
     window.Aether.editor.loadContent(tab.content, tab.dirty);
+    window.Aether.palette.refreshFind();
 
     if (vp) {
       vp.scrollTop = preserveScrollTop !== null ? preserveScrollTop : (tab.scrollTop || 0);
@@ -302,7 +331,7 @@
         } else if (action === "copy") {
           const raw = decodeURIComponent(capsule.getAttribute("data-raw-code") || "");
           try {
-            await navigator.clipboard.writeText(raw);
+            await window.Aether.bridge.copyText(raw);
             btn.textContent = "已複製 ✓";
             btn.classList.add("copied");
             setTimeout(() => {
@@ -316,8 +345,21 @@
       });
     });
 
-    // Images -> Lightbox
+    // Images -> Lightbox + graceful broken image card
     contentEl.querySelectorAll("img").forEach((img) => {
+      const replaceBroken = () => {
+        if (!img.parentNode) return;
+        const card = document.createElement("div");
+        card.className = "img-broken-card";
+        const alt = img.alt ? `「${img.alt}」` : "";
+        card.innerHTML = `<span class="img-broken-icon">⚠</span><span>圖片無法載入 ${window.Aether.renderer.escapeHtml(alt)}</span>`;
+        img.parentNode.replaceChild(card, img);
+      };
+      img.addEventListener("error", replaceBroken);
+      if (img.complete && img.naturalWidth === 0) {
+        replaceBroken();
+        return;
+      }
       img.addEventListener("click", () => {
         window.Aether.diagrams.openLightbox(img.src, img.alt);
       });
@@ -358,21 +400,59 @@
     await renderActiveDocument();
   }
 
-  function closeTab(tabId) {
+  let activeConfirmResolve = null;
+
+  function confirmDirtyTabClose(tab) {
+    const modal = document.getElementById("confirm-modal");
+    const msg = document.getElementById("confirm-message");
+    if (!modal || !msg) return Promise.resolve("discard");
+    msg.textContent = `「${tab.title}」有尚未儲存的編輯變更，要在關閉前先儲存嗎？`;
+    modal.classList.remove("hidden");
+    return new Promise((resolve) => {
+      activeConfirmResolve = (choice) => {
+        activeConfirmResolve = null;
+        modal.classList.add("hidden");
+        resolve(choice);
+      };
+    });
+  }
+
+  async function closeTab(tabId, force = false) {
     const idx = state.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
-    const removed = state.tabs[idx];
-    state.tabs.splice(idx, 1);
+    const target = state.tabs[idx];
+
+    if (target.dirty && !force) {
+      const choice = await confirmDirtyTabClose(target);
+      if (choice === "cancel") return;
+      if (choice === "save") {
+        if (!target.virtual) {
+          try {
+            await window.Aether.bridge.saveFile(target.path, target.content);
+            target.savedContent = target.content;
+            target.dirty = false;
+          } catch (err) {
+            showToast(`儲存失敗：${err.message || err}`);
+            return;
+          }
+        }
+      }
+    }
+
+    const currentIdx = state.tabs.findIndex((t) => t.id === tabId);
+    if (currentIdx === -1) return;
+    const removed = state.tabs[currentIdx];
+    state.tabs.splice(currentIdx, 1);
     if (!removed.virtual) {
       window.Aether.bridge.unwatchFile(removed.path).catch(() => {});
     }
     if (state.activeTabId === tabId) {
-      const next = state.tabs[Math.min(idx, state.tabs.length - 1)] || null;
+      const next = state.tabs[Math.min(currentIdx, state.tabs.length - 1)] || null;
       state.activeTabId = next ? next.id : null;
     }
     renderTabs();
     renderFileTree();
-    renderActiveDocument();
+    await renderActiveDocument();
   }
 
   async function openFilePath(filePath, opts = {}) {
@@ -616,18 +696,44 @@
     const html = `${fm && !fm.classList.contains("hidden") ? fm.outerHTML : ""}${content.innerHTML}`;
     const text = content.innerText;
     try {
-      if (window.ClipboardItem && navigator.clipboard?.write) {
-        const item = new ClipboardItem({
-          "text/html": new Blob([html], { type: "text/html" }),
-          "text/plain": new Blob([text], { type: "text/plain" }),
-        });
-        await navigator.clipboard.write([item]);
-      } else {
-        await navigator.clipboard.writeText(text);
-      }
+      await window.Aether.bridge.copyRichText(html, text);
       showToast("已複製格式化文字 (Rich Text)");
     } catch (err) {
       showToast("複製失敗，請確認剪貼簿權限");
+    }
+  }
+
+  let cachedKatexCss = null;
+  async function getExportKatexCss() {
+    if (cachedKatexCss !== null) return cachedKatexCss;
+    try {
+      const res = await fetch("vendor/katex.min.css");
+      const raw = await res.text();
+      // Strip broken relative font urls for standalone single-file HTML while keeping math layout CSS
+      cachedKatexCss = raw.replace(/@font-face\{[^}]*\}/g, "");
+    } catch (_) {
+      cachedKatexCss = "";
+    }
+    return cachedKatexCss;
+  }
+
+  async function inlineImagesForExport(container) {
+    const imgs = Array.from(container.querySelectorAll("img"));
+    for (const img of imgs) {
+      const src = img.getAttribute("src") || "";
+      if (!src || src.startsWith("data:") || src.startsWith("http://") || src.startsWith("https://")) continue;
+      try {
+        const res = await fetch(src);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        img.setAttribute("src", String(dataUrl));
+      } catch (_) {}
     }
   }
 
@@ -638,7 +744,16 @@
     const content = document.getElementById("article-content");
     const theme = state.settings.theme;
     const style = state.settings.style;
-    const bodyHtml = `${fm && !fm.classList.contains("hidden") ? fm.outerHTML : ""}${content ? content.innerHTML : ""}`;
+
+    const tempWrap = document.createElement("div");
+    if (fm && !fm.classList.contains("hidden")) tempWrap.appendChild(fm.cloneNode(true));
+    if (content) tempWrap.appendChild(content.cloneNode(true));
+    tempWrap.querySelectorAll(".code-capsule.is-collapsed").forEach((c) => c.classList.remove("is-collapsed"));
+    await inlineImagesForExport(tempWrap);
+
+    const cs = getComputedStyle(document.documentElement);
+    const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+    const katexCss = await getExportKatexCss();
 
     const docHtml = `<!DOCTYPE html>
 <html lang="zh-Hant" data-theme="${theme}" data-style="${style}">
@@ -647,18 +762,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${window.Aether.renderer.escapeHtml(tab.title)} — AetherMD Export</title>
   <style>
-    body { margin: 0; padding: 48px 24px; background: ${theme === "alabaster" ? "#f7f5f0" : "#090b10"}; color: ${theme === "alabaster" ? "#1e222a" : "#e9eff7"}; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; line-height: 1.8; }
-    .container { max-width: 82ch; margin: 0 auto; }
-    pre { padding: 14px; border-radius: 8px; background: ${theme === "alabaster" ? "#f0ede6" : "#0b0e16"}; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin: 1.2em 0; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(148,163,184,0.2); text-align: left; }
-    blockquote, .md-alert { padding: 12px 16px; border-left: 3px solid #38bdf8; background: rgba(56,189,248,0.06); margin: 1.2em 0; border-radius: 6px; }
-    img { max-width: 100%; height: auto; border-radius: 8px; }
+    ${katexCss}
+    :root {
+      --bg-canvas: ${v("--bg-canvas", "#090b10")};
+      --bg-card: ${v("--bg-card", "rgba(24,30,45,0.58)")};
+      --bg-surface: ${v("--bg-surface", "rgba(20,25,38,0.72)")};
+      --bg-code: ${v("--bg-code", "#0b0e16")};
+      --border-hairline: ${v("--border-hairline", "rgba(148,163,184,0.14)")};
+      --text-primary: ${v("--text-primary", "#e9eff7")};
+      --text-heading: ${v("--text-heading", "#f8fafc")};
+      --text-secondary: ${v("--text-secondary", "#9aa7bc")};
+      --text-muted: ${v("--text-muted", "#64748b")};
+      --accent: ${v("--accent", "#38bdf8")};
+      --accent-soft: ${v("--accent-soft", "rgba(56,189,248,0.14)")};
+      --hl-keyword: ${v("--hl-keyword", "#c084fc")};
+      --hl-string: ${v("--hl-string", "#34d399")};
+      --hl-number: ${v("--hl-number", "#fbbf24")};
+      --hl-func: ${v("--hl-func", "#60a5fa")};
+      --hl-type: ${v("--hl-type", "#38bdf8")};
+      --hl-comment: ${v("--hl-comment", "#64748b")};
+      --hl-attr: ${v("--hl-attr", "#f472b6")};
+      --hl-operator: ${v("--hl-operator", "#94a3b8")};
+    }
+    body { margin: 0; padding: 48px 24px; background: var(--bg-canvas); color: var(--text-primary); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; line-height: 1.8; }
+    .container { max-width: 84ch; margin: 0 auto; }
+    h1, h2, h3, h4, strong { color: var(--text-heading); }
+    a { color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+    .frontmatter-card, .code-capsule, .mermaid-capsule, .table-wrap { margin: 1.4em 0; border-radius: 10px; border: 1px solid var(--border-hairline); background: var(--bg-card); overflow: hidden; }
+    .frontmatter-card { padding: 20px 24px; }
+    .fm-kicker, .code-lang-pill, .mermaid-label { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.06em; }
+    .fm-title { margin: 6px 0; font-size: 1.9rem; }
+    .fm-meta-row, .fm-tags, .fm-custom-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
+    .fm-tag { padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+    .fm-kv { padding: 2px 8px; border-radius: 5px; background: var(--bg-surface); border: 1px solid var(--border-hairline); }
+    .code-capsule { background: var(--bg-code); }
+    .code-capsule-header, .mermaid-capsule-header { padding: 7px 12px; background: var(--bg-surface); border-bottom: 1px solid var(--border-hairline); display: flex; justify-content: space-between; }
+    pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.6; }
+    code:not(pre code) { padding: 0.15em 0.4em; border-radius: 4px; background: var(--bg-surface); border: 1px solid var(--border-hairline); font-family: ui-monospace, Menlo, monospace; font-size: 0.86em; }
+    .hljs-keyword, .hljs-built_in { color: var(--hl-keyword); }
+    .hljs-string { color: var(--hl-string); }
+    .hljs-number, .hljs-literal { color: var(--hl-number); }
+    .hljs-title, .hljs-function { color: var(--hl-func); }
+    .hljs-type { color: var(--hl-type); }
+    .hljs-comment { color: var(--hl-comment); font-style: italic; }
+    .hljs-attr, .hljs-variable { color: var(--hl-attr); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--border-hairline); text-align: left; }
+    th { background: var(--bg-surface); color: var(--text-heading); }
+    blockquote, .md-alert { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--bg-card); margin: 1.2em 0; border-radius: 8px; }
+    .md-alert-tip { border-left-color: #34d399; }
+    .md-alert-important { border-left-color: #a78bfa; }
+    .md-alert-warning { border-left-color: #fbbf24; }
+    .md-alert-caution { border-left-color: #fb7185; }
+    .md-alert-title { font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 1.4em auto; }
+    .mermaid-stage { padding: 18px; display: flex; justify-content: center; }
+    .mermaid-stage svg { max-width: 100%; height: auto; }
+    .katex-display { margin: 1.3em 0; padding: 14px; background: var(--bg-card); border: 1px solid var(--border-hairline); border-radius: 8px; overflow-x: auto; }
     .code-capsule-actions, .code-expand-bar, .mermaid-controls, .heading-anchor { display: none; }
   </style>
 </head>
 <body>
-  <article class="container prose">${bodyHtml}</article>
+  <article class="container prose">${tempWrap.innerHTML}</article>
 </body>
 </html>`;
 
@@ -777,7 +942,9 @@
     const key = e.key.toLowerCase();
 
     if (e.key === "Escape") {
-      if (!document.getElementById("lightbox")?.classList.contains("hidden")) {
+      if (!document.getElementById("confirm-modal")?.classList.contains("hidden")) {
+        activeConfirmResolve && activeConfirmResolve("cancel");
+      } else if (!document.getElementById("lightbox")?.classList.contains("hidden")) {
         window.Aether.diagrams.closeLightbox();
       } else if (!document.getElementById("mermaid-modal")?.classList.contains("hidden")) {
         window.Aether.diagrams.closeMermaidFullscreen();
@@ -883,6 +1050,13 @@
     document.getElementById("settings-close")?.addEventListener("click", closeSettingsModal);
     document.getElementById("settings-modal")?.addEventListener("click", (e) => {
       if (e.target.id === "settings-modal") closeSettingsModal();
+    });
+
+    document.getElementById("confirm-cancel")?.addEventListener("click", () => activeConfirmResolve && activeConfirmResolve("cancel"));
+    document.getElementById("confirm-discard")?.addEventListener("click", () => activeConfirmResolve && activeConfirmResolve("discard"));
+    document.getElementById("confirm-save")?.addEventListener("click", () => activeConfirmResolve && activeConfirmResolve("save"));
+    document.getElementById("confirm-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "confirm-modal" && activeConfirmResolve) activeConfirmResolve("cancel");
     });
 
     document.getElementById("btn-open-file")?.addEventListener("click", handleOpenFileDialog);
@@ -1034,7 +1208,20 @@
       if (!tab) return;
 
       if (tab.dirty) {
-        showToast(`注意：${tab.title} 已被外部修改（目前有未儲存編輯）`, 4200);
+        showToast(`注意：${tab.title} 已被外部修改（目前有未儲存編輯）`, 6000, {
+          label: "載入外部版本",
+          onClick: async () => {
+            tab.content = payload.content;
+            tab.savedContent = payload.content;
+            tab.dirty = false;
+            renderTabs();
+            if (state.activeTabId === tab.id) {
+              const vp = document.getElementById("reader-viewport");
+              await renderActiveDocument(vp ? vp.scrollTop : 0);
+              window.Aether.hud.pulseLive();
+            }
+          },
+        });
         return;
       }
 

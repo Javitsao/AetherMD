@@ -25,8 +25,15 @@
     if (rails) {
       rails.innerHTML = headingsData
         .slice(0, 48)
-        .map((h, i) => `<div class="radar-tick level-${Math.min(4, h.level)}" data-idx="${i}" data-target="${h.id}"></div>`)
+        .map((h, i) => `<div class="radar-tick level-${Math.min(4, h.level)}" data-idx="${i}" data-target="${h.id}" title="${window.Aether.renderer.escapeHtml(h.text)}"></div>`)
         .join("");
+
+      rails.querySelectorAll(".radar-tick").forEach((tick) => {
+        tick.addEventListener("click", () => {
+          const targetId = tick.getAttribute("data-target");
+          if (targetId) scrollToHeading(targetId);
+        });
+      });
     }
 
     if (list) {
@@ -54,11 +61,15 @@
     updateScrollTelemetry();
   }
 
+  function getViewportOffsetTop(el, viewport) {
+    return el.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop;
+  }
+
   function scrollToHeading(id) {
     const viewport = document.getElementById("reader-viewport");
     const target = document.getElementById(id);
     if (!viewport || !target) return;
-    const top = target.offsetTop - 24;
+    const top = getViewportOffsetTop(target, viewport) - 24;
     viewport.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }
 
@@ -88,9 +99,11 @@
     const threshold = viewport.scrollTop + 96;
     for (let i = 0; i < headingsData.length; i++) {
       const el = document.getElementById(headingsData[i].id);
-      if (el && el.offsetTop <= threshold) {
+      if (!el) continue;
+      const top = getViewportOffsetTop(el, viewport);
+      if (top <= threshold) {
         activeIndex = i;
-      } else if (el && el.offsetTop > threshold) {
+      } else {
         break;
       }
     }

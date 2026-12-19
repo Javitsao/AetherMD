@@ -152,9 +152,10 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
 
     private func describeURLs(_ urls: [URL]) -> [[String: Any]] {
         return urls.map { url in
+            let p = fileService.canonicalPath(url.path)
             var isDir: ObjCBool = false
-            FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
-            return ["path": url.path, "isDirectory": isDir.boolValue]
+            FileManager.default.fileExists(atPath: p, isDirectory: &isDir)
+            return ["path": p, "isDirectory": isDir.boolValue]
         }
     }
 
@@ -186,11 +187,11 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
             isWebReady = true
             let initial = describeURLs(pendingURLs)
             pendingURLs.removeAll()
-            let sample = FileManager.default.fileExists(atPath: sampleFileURL.path) ? sampleFileURL.path : ""
+            let sample = FileManager.default.fileExists(atPath: sampleFileURL.path) ? fileService.canonicalPath(sampleFileURL.path) : ""
             replyHandler(["samplePath": sample, "initialPaths": initial], nil)
 
         case "getSamplePath":
-            let sample = FileManager.default.fileExists(atPath: sampleFileURL.path) ? sampleFileURL.path : ""
+            let sample = FileManager.default.fileExists(atPath: sampleFileURL.path) ? fileService.canonicalPath(sampleFileURL.path) : ""
             replyHandler(["path": sample], nil)
 
         case "openFileDialog":
@@ -204,9 +205,10 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
                 replyHandler(nil, "Missing path")
                 return
             }
+            let canon = fileService.canonicalPath(path)
             do {
-                let content = try fileService.readFile(at: path)
-                replyHandler(["path": path, "content": content], nil)
+                let content = try fileService.readFile(at: canon)
+                replyHandler(["path": canon, "content": content], nil)
             } catch {
                 replyHandler(["error": error.localizedDescription], nil)
             }
@@ -229,8 +231,9 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
                 replyHandler(["root": "", "entries": []], nil)
                 return
             }
-            let entries = fileService.listDirectory(at: path)
-            replyHandler(["root": path, "entries": entries], nil)
+            let canon = fileService.canonicalPath(path)
+            let entries = fileService.listDirectory(at: canon)
+            replyHandler(["root": canon, "entries": entries], nil)
 
         case "watchFile":
             if let path = body["path"] as? String {
@@ -247,7 +250,29 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
         case "exportHTML":
             let filename = (body["filename"] as? String) ?? "export.html"
             let html = (body["html"] as? String) ?? ""
-            presentSaveHTMLPanel(filename: filename, html: html, replyHandler: replyHandler)
+            presentSavePanel(filename: filename, content: html, allowedTypes: [.html], replyHandler: replyHandler)
+
+        case "saveSVG":
+            let filename = (body["filename"] as? String) ?? "diagram.svg"
+            let svg = (body["svg"] as? String) ?? ""
+            let svgType = UTType(filenameExtension: "svg") ?? .xml
+            presentSavePanel(filename: filename, content: svg, allowedTypes: [svgType], replyHandler: replyHandler)
+
+        case "copyText":
+            let text = (body["text"] as? String) ?? ""
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(text, forType: .string)
+            replyHandler(["ok": true], nil)
+
+        case "copyRichText":
+            let html = (body["html"] as? String) ?? ""
+            let plain = (body["plainText"] as? String) ?? ""
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setString(html, forType: .html)
+            pb.setString(plain, forType: .string)
+            replyHandler(["ok": true], nil)
 
         case "printDocument":
             runPrintOperation()
@@ -313,14 +338,14 @@ final class MainWindowController: NSWindowController, WKScriptMessageHandlerWith
         }
     }
 
-    private func presentSaveHTMLPanel(filename: String, html: String, replyHandler: @escaping (Any?, String?) -> Void) {
+    private func presentSavePanel(filename: String, content: String, allowedTypes: [UTType], replyHandler: @escaping (Any?, String?) -> Void) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = filename
-        panel.allowedContentTypes = [.html]
+        panel.allowedContentTypes = allowedTypes
         panel.beginSheetModal(for: window!) { resp in
             if resp == .OK, let url = panel.url {
                 do {
-                    try html.write(to: url, atomically: true, encoding: .utf8)
+                    try content.write(to: url, atomically: true, encoding: .utf8)
                     replyHandler(["ok": true, "path": url.path], nil)
                 } catch {
                     replyHandler(["error": error.localizedDescription], nil)

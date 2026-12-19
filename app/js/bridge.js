@@ -202,6 +202,30 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return { ok: true };
       }
+      case "saveSVG": {
+        const blob = new Blob([payload.svg], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = payload.filename || "diagram.svg";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { ok: true };
+      }
+      case "copyText":
+        await navigator.clipboard.writeText(payload.text || "");
+        return { ok: true };
+      case "copyRichText":
+        if (window.ClipboardItem && navigator.clipboard?.write) {
+          const item = new ClipboardItem({
+            "text/html": new Blob([payload.html || ""], { type: "text/html" }),
+            "text/plain": new Blob([payload.plainText || ""], { type: "text/plain" }),
+          });
+          await navigator.clipboard.write([item]);
+        } else {
+          await navigator.clipboard.writeText(payload.plainText || "");
+        }
+        return { ok: true };
       case "printDocument":
         window.print();
         return { ok: true };
@@ -243,6 +267,12 @@
       isNative ? invokeNative("unwatchFile", { path }) : invokeWeb("unwatchFile", { path }),
     exportHTML: (filename, html) =>
       isNative ? invokeNative("exportHTML", { filename, html }) : invokeWeb("exportHTML", { filename, html }),
+    saveSVG: (filename, svg) =>
+      isNative ? invokeNative("saveSVG", { filename, svg }) : invokeWeb("saveSVG", { filename, svg }),
+    copyText: (text) =>
+      isNative ? invokeNative("copyText", { text }) : invokeWeb("copyText", { text }),
+    copyRichText: (html, plainText) =>
+      isNative ? invokeNative("copyRichText", { html, plainText }) : invokeWeb("copyRichText", { html, plainText }),
     printDocument: () => (isNative ? invokeNative("printDocument") : invokeWeb("printDocument")),
     openExternalUrl: (url) =>
       isNative ? invokeNative("openExternalUrl", { url }) : invokeWeb("openExternalUrl", { url }),

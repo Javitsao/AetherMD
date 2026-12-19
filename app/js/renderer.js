@@ -194,11 +194,12 @@
     // 2. Display math $$...$$
     masked = masked.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => renderKatexSafe(expr, true));
 
-    // 3. Inline math $...$ (skip escaped \$, require non-whitespace edges, avoid $100 ... $250 currency)
+    // 3. Inline math $...$ (skip escaped \$, require non-whitespace edges, avoid currency like $100 .. $250 or $100)
     masked = masked.replace(/(^|[^\\])\$(?!\s)((?:\\.|[^$\n])+?)\$/g, (full, prefix, expr, offset, src) => {
       const afterChar = src[offset + full.length] || "";
       if (/\d/.test(afterChar)) return full;
       if (/\s$/.test(expr)) return full;
+      if (/^\d[\d,.\s]*(?:[^\w\\=+\-*/^_{}()<>|]|$)/.test(expr)) return full;
       return prefix + renderKatexSafe(expr, false);
     });
 
@@ -276,11 +277,23 @@
       ? `<div class="fm-tags">${tags.map((t) => `<span class="fm-tag">#${escapeHtml(t)}</span>`).join("")}</div>`
       : "";
 
+    const knownKeys = new Set(["title", "subtitle", "author", "date", "version", "tags"]);
+    const extraEntries = Object.entries(meta).filter(([k]) => !knownKeys.has(k));
+    const extraHtml = extraEntries.length
+      ? `<div class="fm-custom-meta">${extraEntries
+          .map(([k, v]) => {
+            const valStr = Array.isArray(v) ? v.join(", ") : String(v);
+            return `<span class="fm-kv"><span class="fm-kv-key">${escapeHtml(k)}</span><span class="fm-kv-val">${escapeHtml(valStr)}</span></span>`;
+          })
+          .join("")}</div>`
+      : "";
+
     return `
       <div class="fm-kicker"><span>DOCUMENT TELEMETRY // METADATA</span></div>
       ${title ? `<h1 class="fm-title">${title}</h1>` : ""}
       ${subtitle ? `<p class="fm-subtitle">${subtitle}</p>` : ""}
       <div class="fm-meta-row">${metaBits.join("")}</div>
+      ${extraHtml}
       ${tagsHtml}
     `;
   }

@@ -156,10 +156,14 @@ final class FileBridgeService {
         }
     }
 
+    func canonicalPath(_ path: String) -> String {
+        return URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+    }
+
     func listDirectory(at path: String, depth: Int = 0) -> [[String: Any]] {
         guard depth < 6 else { return [] }
         let fm = FileManager.default
-        let url = URL(fileURLWithPath: path)
+        let url = URL(fileURLWithPath: canonicalPath(path))
         guard let items = try? fm.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey],
@@ -203,32 +207,35 @@ final class FileBridgeService {
     }
 
     func readFile(at path: String) throws -> String {
-        return try String(contentsOfFile: path, encoding: .utf8)
+        return try String(contentsOfFile: canonicalPath(path), encoding: .utf8)
     }
 
     func saveFile(at path: String, content: String) throws {
+        let p = canonicalPath(path)
         lock.lock()
-        selfSaveTimestamps[path] = Date()
+        selfSaveTimestamps[p] = Date()
         lock.unlock()
-        try content.write(toFile: path, atomically: true, encoding: .utf8)
-        if let mtime = modificationDate(for: path) {
+        try content.write(toFile: p, atomically: true, encoding: .utf8)
+        if let mtime = modificationDate(for: p) {
             lock.lock()
-            watchedMtimes[path] = mtime
+            watchedMtimes[p] = mtime
             lock.unlock()
         }
     }
 
     func watchFile(at path: String) {
+        let p = canonicalPath(path)
         lock.lock()
-        watchedMtimes[path] = modificationDate(for: path) ?? Date()
+        watchedMtimes[p] = modificationDate(for: p) ?? Date()
         lock.unlock()
-        attachDispatchSource(for: path)
+        attachDispatchSource(for: p)
     }
 
     func unwatchFile(at path: String) {
+        let p = canonicalPath(path)
         lock.lock()
-        watchedMtimes.removeValue(forKey: path)
-        if let src = sources.removeValue(forKey: path) {
+        watchedMtimes.removeValue(forKey: p)
+        if let src = sources.removeValue(forKey: p) {
             src.cancel()
         }
         lock.unlock()

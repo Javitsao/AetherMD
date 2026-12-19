@@ -362,13 +362,27 @@
             <input id="toggle-spotlight" type="checkbox" />
           </label>
         </div>
+      </div>
 
-        <!-- Quick Actions inside Settings -->
-        <div class="settings-export-bar">
-          <button id="set-copy-rich" class="ghost-btn">複製為格式化文字 (Rich Text)</button>
-          <button id="set-export-html" class="ghost-btn">匯出獨立 HTML</button>
-          <button id="set-print-pdf" class="primary-btn">匯出 PDF / 列印 (⌘P)</button>
-        </div>
+      <!-- Sticky Footer Actions inside Settings -->
+      <div class="settings-export-bar">
+        <button id="set-copy-rich" class="ghost-btn">複製為格式化文字 (Rich Text)</button>
+        <button id="set-export-html" class="ghost-btn">匯出獨立 HTML</button>
+        <button id="set-print-pdf" class="primary-btn">匯出 PDF / 列印 (⌘P)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dirty Tab Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="未儲存變更確認">
+    <div class="confirm-panel hud-frame">
+      <div class="settings-kicker">UNSAVED CHANGES</div>
+      <h3 id="confirm-title" class="confirm-title">尚未儲存的編輯變更</h3>
+      <p id="confirm-message" class="confirm-message">確定要關閉此分頁嗎？未儲存的內容將會遺失。</p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="ghost-btn">取消</button>
+        <button id="confirm-discard" class="danger-btn">放棄變更並關閉</button>
+        <button id="confirm-save" class="primary-btn">儲存並關閉</button>
       </div>
     </div>
   </div>

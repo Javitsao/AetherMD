@@ -1,0 +1,244 @@
+/* ==========================================================================
+   AetherMD Design Tokens: Dual Style (Precision Minimal / CyberHUD) × 4 Themes
+   ========================================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Inter", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Songti TC", "Noto Serif TC", Georgia, serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --prose-font: var(--font-sans);
+  --prose-size: 16.5px;
+  --prose-leading: 1.82;
+  --prose-max-width: 84ch;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-width: 268px;
+  --titlebar-height: 44px;
+
+  --mx: 50%;
+  --my: 50%;
+}
+
+/* Font Personality Overrides */
+html[data-font="sans"] { --prose-font: var(--font-sans); }
+html[data-font="serif"] { --prose-font: var(--font-serif); }
+html[data-font="mono"] { --prose-font: var(--font-mono); }
+
+/* CyberHUD Structural Style Overrides */
+html[data-style="cyberhud"] {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 1: Obsidian Glass (Default)
+   -------------------------------------------------------------------------- */
+html[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg-canvas: #090b10;
+  --bg-elevated: rgba(15, 19, 28, 0.78);
+  --bg-surface: rgba(20, 25, 38, 0.72);
+  --bg-surface-solid: #131824;
+  --bg-card: rgba(24, 30, 45, 0.58);
+  --bg-hover: rgba(148, 163, 184, 0.1);
+  --bg-active: rgba(56, 189, 248, 0.14);
+  --bg-code: #0b0e16;
+  --bg-inline-code: rgba(148, 163, 184, 0.14);
+
+  --border-hairline: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --border-accent: rgba(56, 189, 248, 0.42);
+
+  --text-primary: #e9eff7;
+  --text-heading: #f8fafc;
+  --text-secondary: #9aa7bc;
+  --text-muted: #64748b;
+
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-glow: rgba(56, 189, 248, 0.35);
+  --live-color: #34d399;
+
+  --alert-note: #38bdf8;
+  --alert-tip: #34d399;
+  --alert-important: #a78bfa;
+  --alert-warning: #fbbf24;
+  --alert-caution: #fb7185;
+
+  --aurora-1: rgba(56, 189, 248, 0.12);
+  --aurora-2: rgba(129, 140, 248, 0.1);
+  --shadow-panel: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  --spotlight-color: rgba(56, 189, 248, 0.12);
+
+  /* Syntax Highlighting */
+  --hl-keyword: #c084fc;
+  --hl-string: #34d399;
+  --hl-number: #fbbf24;
+  --hl-func: #60a5fa;
+  --hl-type: #38bdf8;
+  --hl-comment: #64748b;
+  --hl-attr: #f472b6;
+  --hl-operator: #94a3b8;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 2: Alabaster Paper (Warm Archival Light)
+   -------------------------------------------------------------------------- */
+html[data-theme="alabaster"] {
+  color-scheme: light;
+  --bg-canvas: #f7f5f0;
+  --bg-elevated: rgba(252, 250, 246, 0.88);
+  --bg-surface: rgba(245, 242, 235, 0.85);
+  --bg-surface-solid: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.78);
+  --bg-hover: rgba(15, 23, 42, 0.055);
+  --bg-active: rgba(29, 78, 216, 0.1);
+  --bg-code: #f0ede6;
+  --bg-inline-code: rgba(15, 23, 42, 0.065);
+
+  --border-hairline: rgba(28, 25, 23, 0.1);
+  --border-strong: rgba(28, 25, 23, 0.22);
+  --border-accent: rgba(29, 78, 216, 0.35);
+
+  --text-primary: #1e222a;
+  --text-heading: #0f1218;
+  --text-secondary: #525966;
+  --text-muted: #848b99;
+
+  --accent: #1d4ed8;
+  --accent-2: #0284c7;
+  --accent-soft: rgba(29, 78, 216, 0.1);
+  --accent-glow: rgba(29, 78, 216, 0.2);
+  --live-color: #059669;
+
+  --alert-note: #0284c7;
+  --alert-tip: #059669;
+  --alert-important: #7c3aed;
+  --alert-warning: #d97706;
+  --alert-caution: #e11d48;
+
+  --aurora-1: rgba(29, 78, 216, 0.055);
+  --aurora-2: rgba(2, 132, 199, 0.045);
+  --shadow-panel: 0 20px 50px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+  --spotlight-color: rgba(29, 78, 216, 0.07);
+
+  --hl-keyword: #7c3aed;
+  --hl-string: #047857;
+  --hl-number: #b45309;
+  --hl-func: #1d4ed8;
+  --hl-type: #0369a1;
+  --hl-comment: #848b99;
+  --hl-attr: #be185d;
+  --hl-operator: #475569;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 3: OLED Pure Ink
+   -------------------------------------------------------------------------- */
+html[data-theme="oled"] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-elevated: rgba(8, 10, 14, 0.9);
+  --bg-surface: rgba(12, 14, 20, 0.85);
+  --bg-surface-solid: #090b10;
+  --bg-card: rgba(14, 17, 24, 0.85);
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: rgba(34, 211, 238, 0.14);
+  --bg-code: #05070a;
+  --bg-inline-code: rgba(255, 255, 255, 0.1);
+
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --border-accent: rgba(34, 211, 238, 0.45);
+
+  --text-primary: #eceff4;
+  --text-heading: #ffffff;
+  --text-secondary: #98a2b3;
+  --text-muted: #5a6475;
+
+  --accent: #22d3ee;
+  --accent-2: #a5b4fc;
+  --accent-soft: rgba(34, 211, 238, 0.14);
+  --accent-glow: rgba(34, 211, 238, 0.35);
+  --live-color: #10b981;
+
+  --alert-note: #22d3ee;
+  --alert-tip: #10b981;
+  --alert-important: #a78bfa;
+  --alert-warning: #f59e0b;
+  --alert-caution: #f43f5e;
+
+  --aurora-1: rgba(34, 211, 238, 0.06);
+  --aurora-2: rgba(165, 180, 252, 0.05);
+  --shadow-panel: 0 24px 70px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  --spotlight-color: rgba(34, 211, 238, 0.12);
+
+  --hl-keyword: #c4b5fd;
+  --hl-string: #34d399;
+  --hl-number: #fcd34d;
+  --hl-func: #67e8f9;
+  --hl-type: #38bdf8;
+  --hl-comment: #667085;
+  --hl-attr: #f9a8d4;
+  --hl-operator: #98a2b3;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 4: Night City Cyber
+   -------------------------------------------------------------------------- */
+html[data-theme="cyber"] {
+  color-scheme: dark;
+  --bg-canvas: #050711;
+  --bg-elevated: rgba(9, 13, 28, 0.86);
+  --bg-surface: rgba(11, 16, 34, 0.84);
+  --bg-surface-solid: #0b1022;
+  --bg-card: rgba(13, 19, 40, 0.72);
+  --bg-hover: rgba(0, 240, 255, 0.09);
+  --bg-active: rgba(0, 240, 255, 0.16);
+  --bg-code: #04060e;
+  --bg-inline-code: rgba(0, 240, 255, 0.12);
+
+  --border-hairline: rgba(0, 240, 255, 0.18);
+  --border-strong: rgba(0, 240, 255, 0.36);
+  --border-accent: rgba(0, 240, 255, 0.65);
+
+  --text-primary: #e4f1ff;
+  --text-heading: #f5fbff;
+  --text-secondary: #8ea7c9;
+  --text-muted: #52688a;
+
+  --accent: #00f0ff;
+  --accent-2: #ff2a85;
+  --accent-soft: rgba(0, 240, 255, 0.16);
+  --accent-glow: rgba(0, 240, 255, 0.48);
+  --live-color: #00ff9d;
+
+  --alert-note: #00f0ff;
+  --alert-tip: #00ff9d;
+  --alert-important: #c084fc;
+  --alert-warning: #ffb800;
+  --alert-caution: #ff2a85;
+
+  --aurora-1: rgba(0, 240, 255, 0.13);
+  --aurora-2: rgba(255, 42, 133, 0.1);
+  --shadow-panel: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 28px rgba(0, 240, 255, 0.09);
+  --spotlight-color: rgba(0, 240, 255, 0.16);
+
+  --hl-keyword: #ff5ca8;
+  --hl-string: #00ff9d;
+  --hl-number: #ffb800;
+  --hl-func: #00f0ff;
+  --hl-type: #7dd3fc;
+  --hl-comment: #5a7194;
+  --hl-attr: #f0abfc;
+  --hl-operator: #93c5fd;
+}

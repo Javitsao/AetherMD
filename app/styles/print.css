@@ -1,0 +1,88 @@
+/* ==========================================================================
+   AetherMD Clean Publication Print / Export PDF Stylesheet
+   ========================================================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm;
+  }
+
+  html, body {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .ambient-aurora,
+  .cyber-grid-layer,
+  .cyber-scanlines,
+  .progress-beam,
+  .titlebar,
+  .sidebar,
+  .editor-pane,
+  .split-resizer,
+  .outline-radar,
+  .telemetry-hud,
+  .find-bar,
+  .modal-backdrop,
+  .lightbox,
+  .drop-overlay,
+  .toast-container,
+  .exit-zen-btn,
+  .code-capsule-actions,
+  .code-expand-bar,
+  .mermaid-controls,
+  .heading-anchor {
+    display: none !important;
+  }
+
+  .app-shell,
+  .workspace-body,
+  .main-stage,
+  .reader-viewport {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .article-shell {
+    max-width: 100% !important;
+  }
+
+  .frontmatter-card,
+  .md-alert,
+  .code-capsule,
+  .mermaid-capsule,
+  .table-wrap,
+  .katex-display {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .code-capsule.is-collapsed .code-capsule-body {
+    max-height: none !important;
+  }
+  .code-capsule.is-collapsed .code-capsule-body::after {
+    display: none !important;
+  }
+
+  .prose, .prose p, .prose li, .prose td {
+    color: #1f2937 !important;
+  }
+  .prose h1, .prose h2, .prose h3, .prose h4, .prose strong {
+    color: #0f172a !important;
+    break-after: avoid;
+  }
+  .prose a {
+    color: #1d4ed8 !important;
+    border-bottom: none !important;
+  }
+}

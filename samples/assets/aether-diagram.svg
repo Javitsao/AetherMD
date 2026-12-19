@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090c14" />
+      <stop offset="50%" stop-color="#0e1424" />
+      <stop offset="100%" stop-color="#070a10" />
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="960" height="440" rx="16" fill="url(#bgGrad)" />
+  <rect width="960" height="440" rx="16" fill="url(#grid)" />
+  <rect x="1" y="1" width="958" height="438" rx="15" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="1" />
+
+  <!-- Corner reticles -->
+  <path d="M 20 34 L 20 20 L 34 20" fill="none" stroke="#38bdf8" stroke-width="2" />
+  <path d="M 940 34 L 940 20 L 926 20" fill="none" stroke="#38bdf8" stroke-width="2" />
+  <path d="M 20 406 L 20 420 L 34 420" fill="none" stroke="#38bdf8" stroke-width="2" />
+  <path d="M 940 406 L 940 420 L 926 420" fill="none" stroke="#38bdf8" stroke-width="2" />
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="2">SYSTEM ARCHITECTURE // ZERO-LATENCY PIPELINE</text>
+  <text x="48" y="84" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="700">AetherMD Dual-Layer Reading Engine</text>
+
+  <!-- Node 1: Native Shell -->
+  <g transform="translate(48, 128)">
+    <rect width="248" height="220" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(56,189,248,0.45)" stroke-width="1.2" />
+    <rect x="16" y="16" width="84" height="22" rx="11" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.4)" />
+    <text x="58" y="31" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">MACOS NATIVE</text>
+    <text x="18" y="68" fill="#f1f5f9" font-family="-apple-system, sans-serif" font-size="17" font-weight="700">Swift AppKit Shell</text>
+    <text x="18" y="96" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• NSVisualEffectView Vibrancy</text>
+    <text x="18" y="120" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• DispatchSource File Watcher</text>
+    <text x="18" y="144" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• aether:// Asset Protocol</text>
+    <text x="18" y="168" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Native Print / PDF &amp; Finder</text>
+    <rect x="18" y="186" width="212" height="20" rx="6" fill="rgba(52,211,153,0.1)" />
+    <circle cx="30" cy="196" r="3.5" fill="#34d399" filter="url(#glow)" />
+    <text x="42" y="200" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5">LIVE STREAM ACTIVE</text>
+  </g>
+
+  <!-- Connector 1 -> 2 -->
+  <path d="M 296 238 L 352 238" stroke="url(#cyanGrad)" stroke-width="2.5" stroke-dasharray="6 4" />
+  <polygon points="354,238 345,233 345,243" fill="#818cf8" />
+
+  <!-- Node 2: Unified Bridge -->
+  <g transform="translate(356, 128)">
+    <rect width="248" height="220" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(129,140,248,0.5)" stroke-width="1.2" />
+    <rect x="16" y="16" width="102" height="22" rx="11" fill="rgba(129,140,248,0.16)" stroke="rgba(129,140,248,0.45)" />
+    <text x="67" y="31" text-anchor="middle" fill="#a5b4fc" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">UNIFIED BRIDGE</text>
+    <text x="18" y="68" fill="#f1f5f9" font-family="-apple-system, sans-serif" font-size="17" font-weight="700">Offline Parse Pipeline</text>
+    <text x="18" y="96" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• YAML Frontmatter Extractor</text>
+    <text x="18" y="120" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Marked GFM + DOMPurify</text>
+    <text x="18" y="144" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Highlight.js Code Capsules</text>
+    <text x="18" y="168" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• KaTeX + Mermaid Interactive</text>
+    <rect x="18" y="186" width="212" height="20" rx="6" fill="rgba(129,140,248,0.12)" />
+    <text x="124" y="200" text-anchor="middle" fill="#c7d2fe" font-family="ui-monospace, monospace" font-size="10.5">100% OFFLINE BUNDLE</text>
+  </g>
+
+  <!-- Connector 2 -> 3 -->
+  <path d="M 604 238 L 660 238" stroke="url(#emeraldGrad)" stroke-width="2.5" stroke-dasharray="6 4" />
+  <polygon points="662,238 653,233 653,243" fill="#22d3ee" />
+
+  <!-- Node 3: Adaptive UI -->
+  <g transform="translate(664, 128)">
+    <rect width="248" height="220" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(52,211,153,0.45)" stroke-width="1.2" />
+    <rect x="16" y="16" width="106" height="22" rx="11" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.4)" />
+    <text x="69" y="31" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">DUAL AESTHETICS</text>
+    <text x="18" y="68" fill="#f1f5f9" font-family="-apple-system, sans-serif" font-size="17" font-weight="700">Precision &amp; CyberHUD</text>
+    <text x="18" y="96" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Precision Minimal / CyberHUD</text>
+    <text x="18" y="120" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• ⌘K Command Palette &amp; ⌘F</text>
+    <text x="18" y="144" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Telemetry HUD + Outline Radar</text>
+    <text x="18" y="168" fill="#94a3b8" font-family="-apple-system, sans-serif" font-size="12.5">• Optional Split Live Editor</text>
+    <rect x="18" y="186" width="212" height="20" rx="6" fill="rgba(34,211,238,0.12)" />
+    <text x="124" y="200" text-anchor="middle" fill="#67e8f9" font-family="ui-monospace, monospace" font-size="10.5">60 FPS HARDWARE ACCEL</text>
+  </g>
+
+  <!-- Footer status bar -->
+  <text x="48" y="402" fill="#64748b" font-family="ui-monospace, monospace" font-size="11">AETHER.MD // CORE_REV: 1.0.0 // RELATIVE ASSET STREAM VERIFIED</text>
+  <text x="912" y="402" text-anchor="end" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11">PRESS ESC TO CLOSE LIGHTBOX</text>
+</svg>

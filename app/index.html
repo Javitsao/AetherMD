@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="obsidian" data-style="precision">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherMD — Precision Markdown Reader</title>
+  <link rel="stylesheet" href="vendor/katex.min.css" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+  <link rel="stylesheet" href="styles/prose.css" />
+  <link rel="stylesheet" href="styles/print.css" media="print" />
+
+  <script defer src="vendor/marked.min.js"></script>
+  <script defer src="vendor/purify.min.js"></script>
+  <script defer src="vendor/highlight.min.js"></script>
+  <script defer src="vendor/katex.min.js"></script>
+  <script defer src="vendor/mermaid.min.js"></script>
+
+  <script defer src="js/bridge.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/diagrams.js"></script>
+  <script defer src="js/hud.js"></script>
+  <script defer src="js/palette.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Ambient & Tactical Visual Layers -->
+  <div class="ambient-aurora" aria-hidden="true"></div>
+  <div class="cyber-grid-layer" aria-hidden="true"></div>
+  <div class="cyber-scanlines" aria-hidden="true"></div>
+
+  <!-- Top Reading Progress Beam -->
+  <div id="progress-beam" class="progress-beam" aria-hidden="true">
+    <div id="progress-beam-fill" class="progress-beam-fill"></div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Top Titlebar -->
+    <header id="titlebar" class="titlebar titlebar-drag">
+      <div class="titlebar-left">
+        <button id="btn-sidebar" class="icon-btn" title="切換側邊欄 (⌘B)" aria-label="切換側邊欄">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="brand-badge titlebar-drag" title="AetherMD">
+          <span class="brand-dot"></span>
+          <span class="brand-name">AETHER<span class="brand-ext">.MD</span></span>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div id="tab-strip" class="tab-strip" role="tablist" aria-label="開啟的文件分頁"></div>
+
+      <!-- Right Actions -->
+      <div class="titlebar-right">
+        <button id="btn-style-toggle" class="pill-btn style-pill" title="切換視覺風格：Precision Minimal / CyberHUD">
+          <span class="pill-indicator"></span>
+          <span id="style-pill-label">Precision</span>
+        </button>
+
+        <button id="btn-theme-cycle" class="icon-btn" title="循環切換色彩主題">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+
+        <button id="btn-toggle-editor" class="pill-btn editor-pill hidden" title="開啟 / 關閉分割即時編輯器 (⌘E)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Split Edit</span>
+        </button>
+
+        <button id="btn-find" class="icon-btn" title="文內搜尋 (⌘F)" aria-label="文內搜尋">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+
+        <button id="btn-palette" class="kbd-trigger-btn" title="指令中樞 (⌘K)">
+          <span>指令中樞</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <button id="btn-zen" class="icon-btn" title="Zen 沉浸模式 (⌘\)" aria-label="Zen 沉浸模式">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" title="閱讀與外觀設定 (⌘,)" aria-label="設定">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Body -->
+    <div id="workspace-body" class="workspace-body">
+      <!-- Left File Library Sidebar -->
+      <aside id="sidebar" class="sidebar" aria-label="文件庫側邊欄">
+        <div class="sidebar-actions">
+          <button id="btn-open-file" class="sidebar-action-btn spotlight-target">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>開啟檔案</span>
+          </button>
+          <button id="btn-open-folder" class="sidebar-action-btn spotlight-target">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>開啟資料夾</span>
+          </button>
+        </div>
+
+        <div class="sidebar-filter-wrap">
+          <svg class="filter-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="sidebar-filter" class="sidebar-filter" type="search" placeholder="篩選文件名稱..." autocomplete="off" />
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-header">
+            <span id="workspace-root-label" class="section-label">文件庫檔案樹</span>
+            <button id="btn-refresh-tree" class="mini-icon-btn" title="重新整理目錄">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
+          </div>
+          <div id="file-tree" class="file-tree"></div>
+        </div>
+
+        <div class="sidebar-section sidebar-recent-section">
+          <div class="sidebar-section-header">
+            <span class="section-label">最近開啟</span>
+          </div>
+          <div id="recent-list" class="recent-list"></div>
+        </div>
+      </aside>
+
+      <!-- Main Stage (Optional Split Editor + Reader) -->
+      <main id="main-stage" class="main-stage">
+        <!-- Optional Split Live Editor Pane (Gated by settings.enableEditor) -->
+        <section id="editor-pane" class="editor-pane hidden" aria-label="分割即時編輯器">
+          <div class="editor-toolbar">
+            <div class="editor-toolbar-left">
+              <span class="editor-badge">LIVE EDITOR</span>
+              <span id="editor-dirty-dot" class="dirty-dot hidden" title="尚未儲存變更">● 未儲存</span>
+            </div>
+            <div class="editor-format-tools">
+              <button class="fmt-btn" data-fmt="bold" title="粗體">B</button>
+              <button class="fmt-btn" data-fmt="italic" title="斜體"><i>I</i></button>
+              <button class="fmt-btn" data-fmt="code" title="行內程式碼">&lt;/&gt;</button>
+              <button class="fmt-btn" data-fmt="link" title="插入連結">Link</button>
+              <button class="fmt-btn" data-fmt="alert" title="插入 Tip Alert">Alert</button>
+              <button class="fmt-btn" data-fmt="table" title="插入表格">Table</button>
+              <button class="fmt-btn" data-fmt="mermaid" title="插入 Mermaid 圖表">Diagram</button>
+            </div>
+            <button id="btn-save-file" class="save-btn" title="儲存檔案 (⌘S)">
+              <span>儲存</span>
+              <kbd>⌘S</kbd>
+            </button>
+          </div>
+          <div class="editor-body">
+            <pre id="editor-gutter" class="editor-gutter" aria-hidden="true">1</pre>
+            <textarea id="editor-textarea" class="editor-textarea" spellcheck="false" placeholder="在此輸入 Markdown..."></textarea>
+          </div>
+        </section>
+
+        <!-- Resizable Split Divider -->
+        <div id="split-resizer" class="split-resizer hidden" role="separator" aria-orientation="vertical"></div>
+
+        <!-- Reader Viewport -->
+        <section id="reader-viewport" class="reader-viewport" tabindex="0">
+          <!-- Empty / Welcome Drop State -->
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-hero hud-frame">
+              <div class="empty-kicker">AETHER.MD // PRECISION READING INSTRUMENT</div>
+              <h1 class="empty-title">極致美感與科技感 Markdown 閱讀艙</h1>
+              <p class="empty-desc">拖曳任何 <code>.md</code> 檔案或文件資料夾到視窗中，或從下方快速開始。</p>
+              <div class="empty-actions">
+                <button id="empty-open-showcase" class="primary-btn spotlight-target">開啟內建展示文件</button>
+                <button id="empty-open-file" class="ghost-btn spotlight-target">選擇檔案</button>
+                <button id="empty-open-folder" class="ghost-btn spotlight-target">開啟資料夾</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Article Container -->
+          <article id="article-shell" class="article-shell width-comfort">
+            <header id="frontmatter-card" class="frontmatter-card hud-frame hidden"></header>
+            <div id="article-content" class="prose"></div>
+          </article>
+        </section>
+
+        <!-- Right-Edge Outline Radar Minimap -->
+        <aside id="outline-radar" class="outline-radar" aria-label="章節大綱雷達">
+          <div id="radar-rails" class="radar-rails"></div>
+          <div id="radar-drawer" class="radar-drawer hud-frame">
+            <div class="radar-drawer-header">
+              <span class="radar-title">DOCUMENT OUTLINE</span>
+              <span id="radar-count" class="radar-count">0</span>
+            </div>
+            <nav id="radar-list" class="radar-list"></nav>
+          </div>
+        </aside>
+
+        <!-- Bottom-Right Reading Telemetry HUD -->
+        <div id="telemetry-hud" class="telemetry-hud hud-frame" aria-live="polite">
+          <div id="live-status-pill" class="live-status-pill" title="即時檔案監控已啟動">
+            <span class="live-dot"></span>
+            <span id="live-status-text" class="live-label">LIVE</span>
+          </div>
+          <span class="hud-sep"></span>
+          <span id="hud-section" class="hud-section" title="目前章節">頂部</span>
+          <span class="hud-sep"></span>
+          <span id="hud-progress" class="hud-metric">0%</span>
+          <span class="hud-sep"></span>
+          <span id="hud-eta" class="hud-metric">1 min</span>
+          <span class="hud-sep"></span>
+          <span id="hud-words" class="hud-metric">0 words</span>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Zen Exit Hint Button (visible only in Zen mode) -->
+  <button id="btn-exit-zen" class="exit-zen-btn hidden" title="退出 Zen 模式 (⌘\ 或 Esc)">
+    <span>退出 Zen 模式</span>
+    <kbd>⌘\</kbd>
+  </button>
+
+  <!-- In-Document Find Bar (⌘F) -->
+  <div id="find-bar" class="find-bar hud-frame hidden" role="search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="find-input" type="text" placeholder="搜尋目前文件內容..." autocomplete="off" />
+    <span id="find-counter" class="find-counter">0 / 0</span>
+    <button id="find-prev" class="mini-icon-btn" title="上一個 (Shift+Enter)">↑</button>
+    <button id="find-next" class="mini-icon-btn" title="下一個 (Enter)">↓</button>
+    <button id="find-close" class="mini-icon-btn" title="關閉 (Esc)">✕</button>
+  </div>
+
+  <!-- Command Palette Modal (⌘K) -->
+  <div id="cmd-palette" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="指令中樞">
+    <div class="palette-panel hud-frame">
+      <div class="palette-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="palette-input" type="text" placeholder="輸入關鍵字搜尋檔案、章節或指令..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div id="palette-results" class="palette-results"></div>
+      <div class="palette-footer">
+        <span><kbd>↑↓</kbd> 選擇</span>
+        <span><kbd>Enter</kbd> 執行</span>
+        <span><kbd>⌘K</kbd> 關閉</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (⌘,) -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="系統設定">
+    <div class="settings-panel hud-frame">
+      <div class="settings-header">
+        <div>
+          <div class="settings-kicker">AETHER.MD // CONFIGURATION</div>
+          <h2>閱讀器偏好與風格設定</h2>
+        </div>
+        <button id="settings-close" class="mini-icon-btn" aria-label="關閉設定">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Style Mode -->
+        <div class="setting-group">
+          <div class="setting-label">
+            <strong>科技視覺風格（Visual Style）</strong>
+            <span>自由切換精密極簡與賽博龐克戰術儀表板</span>
+          </div>
+          <div class="segmented-control" id="set-style">
+            <button data-value="precision">Precision Minimal</button>
+            <button data-value="cyberhud">CyberHUD</button>
+          </div>
+        </div>
+
+        <!-- Theme -->
+        <div class="setting-group">
+          <div class="setting-label">
+            <strong>色彩主題（Color Theme）</strong>
+            <span>獨立色彩盤，可與任一視覺風格自由混搭</span>
+          </div>
+          <div class="theme-grid" id="set-theme">
+            <button class="theme-card" data-value="obsidian">
+              <span class="swatch swatch-obsidian"></span>
+              <span>Obsidian Glass</span>
+            </button>
+            <button class="theme-card" data-value="alabaster">
+              <span class="swatch swatch-alabaster"></span>
+              <span>Alabaster Paper</span>
+            </button>
+            <button class="theme-card" data-value="oled">
+              <span class="swatch swatch-oled"></span>
+              <span>OLED Pure Ink</span>
+            </button>
+            <button class="theme-card" data-value="cyber">
+              <span class="swatch swatch-cyber"></span>
+              <span>Night City Cyber</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Typography -->
+        <div class="setting-row-2">
+          <div class="setting-group">
+            <div class="setting-label">
+              <strong>排版字體性格</strong>
+            </div>
+            <div class="segmented-control" id="set-font">
+              <button data-value="sans">無襯線</button>
+              <button data-value="serif">人文襯線</button>
+              <button data-value="mono">工程等寬</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-label">
+              <strong>閱讀版面寬度</strong>
+            </div>
+            <div class="segmented-control" id="set-width">
+              <button data-value="focus">專注 68ch</button>
+              <button data-value="comfort">舒適 84ch</button>
+              <button data-value="full">全幅</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Font Size -->
+        <div class="setting-group setting-inline">
+          <div class="setting-label">
+            <strong>正文字級大小</strong>
+            <span id="font-size-value">16.5px</span>
+          </div>
+          <input id="set-fontsize" type="range" min="14" max="22" step="0.5" value="16.5" />
+        </div>
+
+        <!-- Toggles -->
+        <div class="setting-toggles">
+          <label class="toggle-row">
+            <div>
+              <strong>啟用分割即時編輯器（Split Live Editor）</strong>
+              <span>預設為純淨閱讀模式；開啟後頂部顯示編輯按鈕並可用 ⌘E 切換左右分割編輯</span>
+            </div>
+            <input id="toggle-editor-feature" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <strong>顯示閱讀遙測儀（Telemetry HUD）</strong>
+              <span>右下角顯示目前章節、進度百分比、剩餘時間與 LIVE 狀態燈</span>
+            </div>
+            <input id="toggle-telemetry" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <strong>顯示右側結構光軌雷達（Outline Radar）</strong>
+              <span>右側邊緣顯示章節刻度線，滑鼠移過自動展開完整目錄</span>
+            </div>
+            <input id="toggle-radar" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <strong>滑鼠環境微光追蹤（Ambient Spotlight）</strong>
+              <span>卡片與側欄項目隨滑鼠移動呈現細膩微光反應</span>
+            </div>
+            <input id="toggle-spotlight" type="checkbox" />
+          </label>
+        </div>
+
+        <!-- Quick Actions inside Settings -->
+        <div class="settings-export-bar">
+          <button id="set-copy-rich" class="ghost-btn">複製為格式化文字 (Rich Text)</button>
+          <button id="set-export-html" class="ghost-btn">匯出獨立 HTML</button>
+          <button id="set-print-pdf" class="primary-btn">匯出 PDF / 列印 (⌘P)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="圖片檢視燈箱">
+    <div class="lightbox-toolbar">
+      <span id="lightbox-caption" class="lightbox-caption"></span>
+      <div class="lightbox-controls">
+        <button id="lb-zoom-out" class="mini-icon-btn" title="縮小">－</button>
+        <span id="lb-zoom-level" class="lb-zoom-level">100%</span>
+        <button id="lb-zoom-in" class="mini-icon-btn" title="放大">＋</button>
+        <button id="lb-reset" class="mini-icon-btn" title="重置">1:1</button>
+        <button id="lb-close" class="mini-icon-btn" title="關閉 (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="lightbox-stage" class="lightbox-stage">
+      <img id="lightbox-img" alt="" />
+    </div>
+  </div>
+
+  <!-- Fullscreen Mermaid Modal -->
+  <div id="mermaid-modal" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="圖表全螢幕檢視">
+    <div class="lightbox-toolbar">
+      <span class="lightbox-caption">MERMAID INTERACTIVE VIEWPORT</span>
+      <div class="lightbox-controls">
+        <button id="mm-zoom-out" class="mini-icon-btn" title="縮小">－</button>
+        <span id="mm-zoom-level" class="lb-zoom-level">100%</span>
+        <button id="mm-zoom-in" class="mini-icon-btn" title="放大">＋</button>
+        <button id="mm-reset" class="mini-icon-btn" title="重置視角">Reset</button>
+        <button id="mm-export" class="mini-icon-btn" title="匯出 SVG">SVG ↓</button>
+        <button id="mm-close" class="mini-icon-btn" title="關閉 (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="mermaid-modal-stage" class="mermaid-modal-stage"></div>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-box hud-frame">
+      <div class="drop-icon">◇</div>
+      <h3>放開以載入 Markdown 文件或資料夾</h3>
+      <p>支援單檔、多檔分頁與完整專案目錄</p>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+</body>
+</html>
